@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<!-- Settings panel for an AI Usage key, shown by Control Deck when the key is selected.
+     Lets each key choose which T3 Code agents (up to four) it displays. -->
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { margin: 0; padding: 8px 12px; background: transparent; color: #d8d8d8; font: 12px -apple-system, BlinkMacSystemFont, sans-serif; }
+    .row { display: flex; align-items: flex-start; margin: 6px 0; }
+    .label { width: 90px; flex: none; color: #969696; padding-top: 4px; }
+    .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .item { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: #3d3d3d; border-radius: 3px; cursor: pointer; user-select: none; }
+    .item.disabled { opacity: 0.45; cursor: default; }
+    .item input { margin: 0; flex: none; }
+    .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { color: #969696; font-size: 11px; flex: none; }
+    button { margin-left: 6px; height: 24px; background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 0 8px; font: inherit; cursor: pointer; }
+    .note { margin: 4px 0 0 90px; color: #969696; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <div class="label">Agents</div>
+    <div id="list" class="list"></div>
+    <button id="reload" title="Rescan T3 Code provider caches">↻</button>
+  </div>
+  <div id="note" class="note"></div>
+
+  <script>
+    const DEFAULTS = ['claudeAgent', 'antigravity'];
+    const MAX = 4;
+    const FALLBACK = [
+      { id: 'claudeAgent', name: 'Claude', hasData: true, stale: false },
+      { id: 'antigravity', name: 'Antigravity', hasData: true, stale: false },
+      { id: 'codex', name: 'Codex', hasData: true, stale: false },
+      { id: 'cursor', name: 'Grok', hasData: true, stale: false },
+    ];
+
+    let ws;
+    let uuid;
+    let action;
+    let settings = {};
+    let providers = [...FALLBACK];
+    const $ = (id) => document.getElementById(id);
+
+    const send = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
+    const toPlugin = (payload) => send({ event: 'sendToPlugin', action, context: uuid, payload });
+    const selectedIds = () => (Array.isArray(settings.providers) ? settings.providers : DEFAULTS);
+
+    function save() {
+      send({ event: 'setSettings', context: uuid, payload: settings });
+      // also tell the plugin directly, in case the host doesn't echo didReceiveSettings
+      toPlugin({ settings });
+    }
+
+    function updateNote(selected) {
+      const note = $('note');
+      if (selected.length === 0) {
+        note.textContent = 'Pick at least one agent to show on this key.';
+      } else if (selected.length >= MAX) {
+        note.textContent = `Showing ${MAX} agents (max per key). Add another AI Usage key to show more.`;
+      } else {
+        note.textContent = 'Pick up to 4 agents for this key. Add another AI Usage key to show more.';
+      }
+    }
+
+    function render() {
+      const list = $('list');
+      list.innerHTML = '';
+      const selected = new Set(selectedIds());
+      const atMax = selected.size >= MAX;
+
+      for (const p of providers) {
+        const checked = selected.has(p.id);
+        const disabled = !checked && atMax;
+        const row = document.createElement('label');
+        row.className = disabled ? 'item disabled' : 'item';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = p.id;
+        cb.checked = checked;
+        cb.disabled = disabled;
+        cb.addEventListener('change', () => {
+          const next = [];
+          for (const item of providers) {
+            if (item.id === p.id ? cb.checked : selected.has(item.id)) next.push(item.id);
+          }
+          settings = { ...settings, providers: next.slice(0, MAX) };
+          render();
+          save();
+        });
+
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = p.name;
+
+        row.append(cb, name);
+
+        if (!p.hasData || p.stale) {
+          const meta = document.createElement('span');
+          meta.className = 'meta';
+          meta.textContent = !p.hasData ? 'no data' : 'stale';
+          row.append(meta);
+        }
+
+        list.append(row);
+      }
+
+      updateNote([...selected]);
+    }
+
+    $('reload').addEventListener('click', () => toPlugin({ request: 'providers' }));
+
+    // Called by Control Deck (Stream Deck–compatible property inspector API).
+    function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, _info, actionInfo) {
+      uuid = inUUID;
+      const info = JSON.parse(actionInfo || '{}');
+      action = info.action;
+      settings = info.payload?.settings || {};
+      render();
+      ws = new WebSocket(`ws://127.0.0.1:${port}`);
+      ws.onopen = () => {
+        send({ event: registerEvent, uuid });
+        toPlugin({ request: 'providers' });
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.event === 'didReceiveSettings') {
+          settings = msg.payload?.settings || {};
+          render();
+        } else if (msg.event === 'sendToPropertyInspector' && Array.isArray(msg.payload?.providers)) {
+          providers = msg.payload.providers;
+          if (!Array.isArray(settings.providers) && Array.isArray(msg.payload.selected)) {
+            settings = { ...settings, providers: msg.payload.selected };
+          }
+          render();
+        }
+      };
+    }
+    window.connectElgatoStreamDeckSocket = connectElgatoStreamDeckSocket;
+    window.connectSocket = connectElgatoStreamDeckSocket;
+  </script>
+</body>
+</html>
