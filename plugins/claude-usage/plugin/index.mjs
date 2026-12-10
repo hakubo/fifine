@@ -1,10 +1,11 @@
-// AI Usage plugin: one key with Claude's and Antigravity's 5-hour and weekly usage, read from T3
-// Code's provider cache. Tap opens T3 Code, double tap starts a new T3 thread (⌘N in T3).
+// AI Usage plugin: rate-limit usage for selectable T3 Code agents (Claude, Antigravity, Codex,
+// Grok Build, …), read from T3 Code's provider cache. Each key picks which agents it shows in its
+// settings in Control Deck. Tap opens T3 Code, double tap starts a new T3 thread (⌘N in T3).
 
 import { watch } from 'node:fs';
 import { gestures } from './lib/gestures.mjs';
 import { createPlugin } from './lib/streamdock.mjs';
-import { PROVIDERS, T3_CACHE_DIR, readUsage, usageKey } from './usage.mjs';
+import { T3_CACHE_DIR, listProviders, readUsage, resolveProviders, usageKey } from './usage.mjs';
 
 // kept from the Claude-only key, so keys already on the deck carry over
 const ACTION = 'com.jakubolek.fifine.claude-usage.limits';
@@ -21,30 +22,58 @@ const NEW_THREAD = `
   tell application "System Events" to keystroke "n" using command down`;
 
 const p = createPlugin('claude-usage');
-const keys = new Set();
+const keys = new Map(); // context -> provider ids[]
 
 function render() {
-  if (keys.size) p.show(keys, usageKey(readUsage()));
+  if (!keys.size) return;
+  const all = new Set();
+  for (const providers of keys.values()) for (const id of providers) all.add(id);
+  const { usage, labels } = readUsage(all);
+  for (const [ctx, providers] of keys) p.show(ctx, usageKey(usage, { providers, labels }));
+}
+
+function setKey(ctx, settings) {
+  keys.set(ctx, resolveProviders(settings));
+  render();
+}
+
+function watchesFile(file) {
+  if (!file) return true;
+  for (const providers of keys.values()) {
+    if (providers.some((id) => `${id}.json` === file)) return true;
+  }
+  return false;
 }
 
 p.action(ACTION, {
-  willAppear: (ctx) => {
-    keys.add(ctx);
-    render();
-  },
+  willAppear: (ctx, msg) => setKey(ctx, msg.payload?.settings),
+  didReceiveSettings: (ctx, msg) => setKey(ctx, msg.payload?.settings),
   willDisappear: (ctx) => keys.delete(ctx),
+  // from the settings panel (../pi/index.html)
+  sendToPlugin: (ctx, msg) => {
+    if (msg.payload?.request === 'providers') {
+      const selected = keys.get(ctx) ?? resolveProviders(null);
+      p.send({
+        event: 'sendToPropertyInspector',
+        action: ACTION,
+        context: ctx,
+        payload: { providers: listProviders(selected), selected },
+      });
+    } else if (msg.payload?.settings) {
+      setKey(ctx, msg.payload.settings);
+    }
+  },
   ...gestures({
     tap: () => p.open('-b', T3_BUNDLE),
     doubleTap: () => p.osa(NEW_THREAD),
   }),
 });
 
-// redraw when T3 rewrites a provider's cache file
-const FILES = new Set(PROVIDERS.map((name) => `${name}.json`));
+// redraw when T3 rewrites any watched provider's cache file
 let pending;
 try {
   watch(T3_CACHE_DIR, (_e, file) => {
-    if (file && !FILES.has(file)) return;
+    if (!watchesFile(file)) return;
     clearTimeout(pending);
     pending = setTimeout(render, 50);
   });

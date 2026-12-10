@@ -5,7 +5,7 @@ Plugins for the [fifine](https://fifinemicrophone.com) Control Deck app (a Strea
 | Plugin | Keys | What it does |
 | --- | --- | --- |
 | [Agent Sessions](plugins/agent-sessions) | Claude Session, T3 Session | Shows your Claude Code sessions and T3 Code threads, flags the ones waiting for you, opens them on press, and approves a permission prompt in two presses |
-| [AI Usage](plugins/claude-usage) | AI Usage | Claude and Antigravity 5-hour and weekly limits on one key, read from T3 Code |
+| [AI Usage](plugins/claude-usage) | AI Usage | Claude, Antigravity, Codex and Grok Build usage limits on configurable keys, read from T3 Code |
 | [Zoom Meeting](plugins/zoom) | Zoom | Counts down to your next Zoom meeting from macOS Calendar and joins it on press |
 | [Slack Badge](plugins/slack) | Slack | Shows Slack's unread badge and opens Slack |
 | [Notion](plugins/notion) | Notion | Shows your unread Notion Inbox count and opens Notion |

@@ -2,8 +2,8 @@
   "SDKVersion": 1,
   "Author": "Jakub Olek",
   "Name": "AI Usage",
-  "Description": "Claude and Antigravity 5-hour and weekly usage limits on one key, from T3 Code.",
-  "Version": "0.3.0",
+  "Description": "AI agent usage limits (Claude, Antigravity, Codex, Grok Build, …) on configurable keys, from T3 Code.",
+  "Version": "0.4.0",
   "Icon": "images/plugin",
   "Category": "Claude Usage",
   "CategoryIcon": "images/category",
@@ -24,7 +24,8 @@
     {
       "UUID": "com.jakubolek.fifine.claude-usage.limits",
       "Name": "AI Usage",
-      "Tooltip": "Claude (left) and Antigravity (right) usage: outer ring 5-hour, inner ring weekly. Press to open T3 Code, double-press for a new thread.",
+      "Tooltip": "Rate-limit usage for your selected T3 Code agents (Claude, Antigravity, Codex, Grok Build, …). Pick which agents this key shows in its settings. Press to open T3 Code, double-press for a new thread.",
+      "PropertyInspectorPath": "pi/index.html",
       "Icon": "images/usage",
       "States": [
         {
