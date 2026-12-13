@@ -1,48 +1,50 @@
-// AI Usage plugin: rate-limit usage for selectable T3 Code agents (Claude, Antigravity, Codex,
-// Grok Build, …), read from T3 Code's provider cache. Each key picks which agents it shows in its
-// settings in Control Deck. Tap opens T3 Code, double tap starts a new T3 thread (⌘N in T3).
+// AI Usage plugin: rate-limit usage for selectable agents (Claude, Antigravity, Codex, Grok Build,
+// …), read from Orca (`orca account list --json`). Each key picks which agents it shows in its
+// settings in Control Deck. Tap opens Orca, double tap starts a new Orca chat (⌘⇧B in Orca).
 
-import { watch } from 'node:fs';
 import { gestures } from './lib/gestures.mjs';
 import { createPlugin } from './lib/streamdock.mjs';
-import { T3_CACHE_DIR, listProviders, readUsage, resolveProviders, usageKey } from './usage.mjs';
+import {
+  ORCA_ARGS,
+  ORCA_CLI,
+  listProviders,
+  parseRateLimits,
+  readUsage,
+  resolveProviders,
+  usageKey,
+} from './usage.mjs';
 
 // kept from the Claude-only key, so keys already on the deck carry over
 const ACTION = 'com.jakubolek.fifine.claude-usage.limits';
-const T3_BUNDLE = 'com.t3tools.t3code';
-// T3's `t3code://new` link only opens with a prompt ("This link has no prompt."), so a new, empty
-// thread is T3's own ⌘N (chat.new), pressed once T3 is in front. The keystroke needs Accessibility
-// access for Control Deck, which the Linear and Claude Session keys already rely on.
-const NEW_THREAD = `
-  tell application id "${T3_BUNDLE}" to activate
+const ORCA_BUNDLE = 'com.stablyai.orca';
+// Orca has no deep link for a new chat, so it's Orca's own "New agent tab (default agent)" shortcut
+// (⌘⇧B, `tab.newAgent`), pressed once Orca is in front. The keystroke needs Accessibility access
+// for Control Deck, which the Linear and Claude Session keys already rely on.
+const NEW_CHAT = `
+  tell application id "${ORCA_BUNDLE}" to activate
   repeat 20 times
-    tell application "System Events" to if bundle identifier of first process whose frontmost is true is "${T3_BUNDLE}" then exit repeat
+    tell application "System Events" to if (bundle identifier of first process whose frontmost is true) is "${ORCA_BUNDLE}" then exit repeat
     delay 0.1
   end repeat
-  tell application "System Events" to keystroke "n" using command down`;
+  tell application "System Events" to keystroke "b" using {command down, shift down}`;
 
 const p = createPlugin('claude-usage');
 const keys = new Map(); // context -> provider ids[]
+// Orca's last answer; kept when a later call fails, so the key greys out only once it goes stale
+let rateLimits = null;
 
 function render() {
   if (!keys.size) return;
   const all = new Set();
   for (const providers of keys.values()) for (const id of providers) all.add(id);
-  const { usage, labels } = readUsage(all);
+  const { usage, labels } = readUsage(rateLimits, all);
   for (const [ctx, providers] of keys) p.show(ctx, usageKey(usage, { providers, labels }));
 }
 
 function setKey(ctx, settings) {
   keys.set(ctx, resolveProviders(settings));
   render();
-}
-
-function watchesFile(file) {
-  if (!file) return true;
-  for (const providers of keys.values()) {
-    if (providers.some((id) => `${id}.json` === file)) return true;
-  }
-  return false;
+  if (!rateLimits) refresh();
 }
 
 p.action(ACTION, {
@@ -57,29 +59,32 @@ p.action(ACTION, {
         event: 'sendToPropertyInspector',
         action: ACTION,
         context: ctx,
-        payload: { providers: listProviders(selected), selected },
+        payload: { providers: listProviders(rateLimits, selected), selected },
       });
     } else if (msg.payload?.settings) {
       setKey(ctx, msg.payload.settings);
     }
   },
   ...gestures({
-    tap: () => p.open('-b', T3_BUNDLE),
-    doubleTap: () => p.osa(NEW_THREAD),
+    tap: () => p.open('-b', ORCA_BUNDLE),
+    doubleTap: () => p.osa(NEW_CHAT),
   }),
 });
 
-// redraw when T3 rewrites any watched provider's cache file
-let pending;
-try {
-  watch(T3_CACHE_DIR, (_e, file) => {
-    if (!watchesFile(file)) return;
-    clearTimeout(pending);
-    pending = setTimeout(render, 50);
-  });
-} catch (e) {
-  // no T3 cache yet (T3 not installed or never run): the 30 s redraw still picks it up later
-  p.log('watch failed', e.message);
+// Orca refreshes each provider's limits itself; asking it is cheap (~0.3 s), so a key is at most
+// a minute behind, and the countdowns and passed resets update on the same tick.
+let fetching = false;
+async function refresh() {
+  if (fetching || !keys.size) return;
+  fetching = true;
+  try {
+    const next = parseRateLimits(await p.run(ORCA_CLI, ORCA_ARGS, { timeout: 15_000 }));
+    if (next) rateLimits = next;
+  } finally {
+    fetching = false;
+  }
+  render();
 }
-setInterval(render, 30_000); // reset countdowns, windows that reset, and readings going stale
+
+setInterval(refresh, 60_000);
 p.connect();

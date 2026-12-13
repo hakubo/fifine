@@ -12,8 +12,8 @@ export async function build({ images, plugin }) {
 }
 
 // The key used to read ~/.claude/fifine/usage.json, written by a small Claude Code plugin
-// (fifine-usage) that the installer listed in CLAUDE_CODE_PLUGIN_DIRS. The numbers now come from T3
-// Code, so install and uninstall both take that folder back out: from any checkout or worktree it
+// (fifine-usage) that the installer listed in CLAUDE_CODE_PLUGIN_DIRS. The numbers now come from
+// Orca, so install and uninstall both take that folder back out: from any checkout or worktree it
 // was installed from, and from where it lived before the repo was split into plugins.
 const OLD_PLUGIN_DIR = /\/plugins\/claude-usage\/claude-plugin\/?$/;
 const PRE_SPLIT_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../claude-plugin');

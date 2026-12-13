@@ -2,8 +2,8 @@
   "SDKVersion": 1,
   "Author": "Jakub Olek",
   "Name": "AI Usage",
-  "Description": "AI agent usage limits (Claude, Antigravity, Codex, Grok Build, …) on configurable keys, from T3 Code.",
-  "Version": "0.4.0",
+  "Description": "AI agent usage limits (Claude, Antigravity, Codex, Grok Build, …) on configurable keys, from Orca.",
+  "Version": "0.5.0",
   "Icon": "images/plugin",
   "Category": "Claude Usage",
   "CategoryIcon": "images/category",
@@ -24,7 +24,7 @@
     {
       "UUID": "com.jakubolek.fifine.claude-usage.limits",
       "Name": "AI Usage",
-      "Tooltip": "Rate-limit usage for your selected T3 Code agents (Claude, Antigravity, Codex, Grok Build, …). Pick which agents this key shows in its settings. Press to open T3 Code, double-press for a new thread.",
+      "Tooltip": "Rate-limit usage for your selected agents (Claude, Antigravity, Codex, Grok Build, …), from Orca. Pick which agents this key shows in its settings. Press to open Orca, double-press for a new Orca chat.",
       "PropertyInspectorPath": "pi/index.html",
       "Icon": "images/usage",
       "States": [
