@@ -1,6 +1,6 @@
 # AI Usage
 
-Shows rate-limit usage for your **T3 Code** agents (**Claude**, **Antigravity**, **Codex**, **Grok Build**, or any other active T3 provider with cached usage limits). Each key picks which agents it displays (up to four) in its Control Deck settings — put one or two agents on separate keys, or up to four on a single key.
+Shows rate-limit usage for your agents (**Claude**, **Antigravity**, **Codex**, **Grok Build**, or any other provider Orca reads limits for, such as GitHub Copilot). Each key picks which agents it displays (up to four) in its Control Deck settings — put one or two agents on separate keys, or up to four on a single key.
 
 New keys default to **Claude** (left) and **Antigravity** (right):
 
@@ -19,7 +19,7 @@ New keys default to **Claude** (left) and **Antigravity** (right):
 - **1 agent**: fills the whole key with larger rings and both reset times along the bottom.
 - **2 agents**: side-by-side twin columns (above).
 - **3–4 agents**: compact 2×2 grid with each agent's rings and weekly % (or reset time for single-window agents).
-- **Single-window agents** (such as Grok Build, which has one billing/weekly quota instead of separate 5-hour and weekly limits): show a single outer ring with its percentage and reset time.
+- **Single-window agents** (such as Grok Build, which has one weekly quota instead of separate 5-hour and weekly limits): show a single outer ring with its percentage and reset time.
 
 | Look | Meaning |
 | --- | --- |
@@ -28,15 +28,15 @@ New keys default to **Claude** (left) and **Antigravity** (right):
 | Red ring, number and reset time | 90% or more: nearly rate-limited |
 | Middle number | 5-hour % (or the single window's % for single-window agents) |
 | `- 62%` line | Weekly % (matches the inner ring) |
-| Grey | No reading from T3, or T3's reading is over 30 minutes old |
+| Grey | No reading from Orca, or Orca's reading is over 30 minutes old |
 | `–` | No reading, or that window hasn't started yet (no reset time) |
 
 Antigravity has separate pools (Claude & GPT, Gemini, …). Each Antigravity ring shows the most-used pool of that kind, with that pool's reset time.
 
 | Press | Does |
 | --- | --- |
-| Tap | Opens T3 Code |
-| Double tap | Brings T3 Code forward and presses ⌘N for a new thread. Needs Accessibility access for Control Deck (System Settings → Privacy & Security → Accessibility) |
+| Tap | Opens Orca |
+| Double tap | Brings Orca forward and presses ⌘⇧B (New agent tab) for a new chat with your default agent. Needs Accessibility access for Control Deck (System Settings → Privacy & Security → Accessibility) |
 
 ## Choosing agents per key
 
@@ -44,12 +44,13 @@ Select an **AI Usage** key in Control Deck to open its settings panel and check 
 
 ## Where the numbers come from
 
-[T3 Code](https://t3.codes) checks each provider's rate limits and caches them in `~/.t3/caches/<provider>.json` (`usageLimits`), including `claudeAgent.json`, `antigravity.json`, `codex.json` and `cursor.json` (Grok Build). The plugin watches those files and redraws the key when they change, and every 30 seconds to update the countdowns. A window whose reset time has passed shows 0% straight away.
+Orca checks each signed-in provider's rate limits. The plugin asks it once a minute with `orca account list --json` (the `rateLimits` part) and redraws the key, which also updates the countdowns. A window whose reset time has passed shows 0% straight away. Agents Orca has no reading for (not signed in, or not set up in Orca) show grey `–` and are marked "no data" in the settings panel.
 
 Limitations:
 
-- T3 only refreshes the files while it's running. When it's closed the key greys out after 30 minutes.
-- This is T3's internal cache, not a public API. If a T3 update changes it, the key shows grey `–`.
+- Orca has to be running. When it's closed the plugin keeps the last reading, and the key greys out after 30 minutes.
+- The CLI is expected at `/Applications/Orca.app/Contents/Resources/bin/orca`.
+- Keys set up before this version used T3 Code's agent ids; they carry over (Claude stays Claude, T3's "Grok" becomes Grok Build).
 
 ## Install
 

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Settings panel for an AI Usage key, shown by Control Deck when the key is selected.
-     Lets each key choose which T3 Code agents (up to four) it displays. -->
+     Lets each key choose which agents (up to four, as Orca reports them) it displays. -->
 <html>
 <head>
   <meta charset="utf-8" />
@@ -22,18 +22,19 @@
   <div class="row">
     <div class="label">Agents</div>
     <div id="list" class="list"></div>
-    <button id="reload" title="Rescan T3 Code provider caches">↻</button>
+    <button id="reload" title="Reload the agents Orca reports">↻</button>
   </div>
   <div id="note" class="note"></div>
 
   <script>
-    const DEFAULTS = ['claudeAgent', 'antigravity'];
+    const DEFAULTS = ['claude', 'antigravity'];
+    const VERSION = 2; // provider ids are Orca's (see SETTINGS_VERSION in ../plugin/usage.mjs)
     const MAX = 4;
     const FALLBACK = [
-      { id: 'claudeAgent', name: 'Claude', hasData: true, stale: false },
+      { id: 'claude', name: 'Claude', hasData: true, stale: false },
       { id: 'antigravity', name: 'Antigravity', hasData: true, stale: false },
       { id: 'codex', name: 'Codex', hasData: true, stale: false },
-      { id: 'cursor', name: 'Grok', hasData: true, stale: false },
+      { id: 'grok', name: 'Grok Build', hasData: true, stale: false },
     ];
 
     let ws;
@@ -86,7 +87,7 @@
           for (const item of providers) {
             if (item.id === p.id ? cb.checked : selected.has(item.id)) next.push(item.id);
           }
-          settings = { ...settings, providers: next.slice(0, MAX) };
+          settings = { ...settings, providers: next.slice(0, MAX), version: VERSION };
           render();
           save();
         });
@@ -131,7 +132,8 @@
           render();
         } else if (msg.event === 'sendToPropertyInspector' && Array.isArray(msg.payload?.providers)) {
           providers = msg.payload.providers;
-          if (!Array.isArray(settings.providers) && Array.isArray(msg.payload.selected)) {
+          // the plugin's list is already resolved (defaults, and older T3 Code ids mapped to Orca's)
+          if (settings.version !== VERSION && Array.isArray(msg.payload.selected)) {
             settings = { ...settings, providers: msg.payload.selected };
           }
           render();
