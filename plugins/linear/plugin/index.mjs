@@ -8,7 +8,8 @@ import { listTeamKeys, listTeams, loadApiKey, saveApiKey } from './api.mjs';
 import { cycleKey, cycleUrl, myCycleView, readCycle, viewUrl } from './cycle.mjs';
 import { gestures } from './lib/gestures.mjs';
 import { createPlugin } from './lib/streamdock.mjs';
-import { LINEAR_BUNDLE, inboxUrl, lastWorkspace, linearKey, readDockBadge, readInbox, readSelection, ticketUrl } from './linear.mjs';
+import { LINEAR_BUNDLE, inboxUrl, lastWorkspace, linearKey, readDockBadge, readInbox, ticketUrl } from './linear.mjs';
+import { readSelection } from './lib/selection.mjs';
 
 const BADGE_ACTION = 'com.jakubolek.fifine.linear.badge';
 const CYCLE_ACTION = 'com.jakubolek.fifine.linear.cycle';

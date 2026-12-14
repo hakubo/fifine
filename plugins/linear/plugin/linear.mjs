@@ -49,16 +49,6 @@ export function lastWorkspace() {
 // The inbox in the desktop app.
 export const inboxUrl = (workspace) => (workspace ? `linear://${workspace}/inbox` : 'linear://inbox');
 
-// The text selected in the frontmost app ('' when nothing is), via selection.js.
-const SELECTION = fileURLToPath(new URL('./selection.js', import.meta.url));
-export function readSelection() {
-  return new Promise((resolve) => {
-    execFile('/usr/bin/osascript', ['-l', 'JavaScript', SELECTION], { timeout: 5000 }, (err, stdout, stderr) =>
-      resolve(err ? { error: String(stderr || err.message).trim() } : { text: String(stdout).trim() }),
-    );
-  });
-}
-
 const LINK = /https?:\/\/linear\.app\/([\w-]+\/[^\s<>"'`)\]]+)/i;
 const ISSUE_ID = /(?<![A-Za-z0-9])([A-Za-z][A-Za-z0-9]{0,9})-(\d{1,7})(?![A-Za-z0-9])/g;
 
