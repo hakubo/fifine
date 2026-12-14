@@ -1,0 +1,56 @@
+{
+  "SDKVersion": 1,
+  "Author": "Jakub Olek",
+  "Name": "Orca Agents",
+  "Description": "Every Orca agent (Claude, Codex, Gemini, …) on a key: highlights the ones waiting for you and opens them in Orca on press. Plus a key that starts an agent on the Linear issue you have open.",
+  "Version": "0.1.0",
+  "Icon": "images/plugin",
+  "Category": "Orca Agents",
+  "CategoryIcon": "images/category",
+  "CodePathMac": "plugin/index.mjs",
+  "Nodejs": {
+    "Version": "20"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "2.9"
+  },
+  "Actions": [
+    {
+      "UUID": "com.jakubolek.fifine.orca-agents.agent",
+      "Name": "Orca Agent",
+      "Tooltip": "One Orca agent slot. Add several keys; agents fill them most-urgent first. Tap opens the agent in Orca, hold shows its last message.",
+      "Icon": "images/action",
+      "States": [
+        {
+          "Image": "images/key",
+          "TitleAlignment": "middle",
+          "FontSize": "9"
+        }
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.jakubolek.fifine.orca-agents.ticket",
+      "Name": "Start Ticket",
+      "Tooltip": "The issue open in Linear, coloured by what a tap does: green creates an Orca worktree with an agent on it, orange opens its worktree, purple is done. With no issue open, tap opens your assigned issues. Hold starts the Linear id or link selected in any app.",
+      "Icon": "images/ticket",
+      "PropertyInspectorPath": "pi/ticket.html",
+      "States": [
+        {
+          "Image": "images/ticket-key",
+          "TitleAlignment": "middle",
+          "FontSize": "9"
+        }
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false
+    }
+  ]
+}

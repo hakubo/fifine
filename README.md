@@ -5,6 +5,7 @@ Plugins for the [fifine](https://fifinemicrophone.com) Control Deck app (a Strea
 | Plugin | Keys | What it does |
 | --- | --- | --- |
 | [Agent Sessions](plugins/agent-sessions) | Claude Session, T3 Session | Shows your Claude Code sessions and T3 Code threads, flags the ones waiting for you, opens them on press, and approves a permission prompt in two presses |
+| [Orca Agents](plugins/orca-agents) | Orca Agent, Start Ticket | Every Orca agent (Claude, Codex, Gemini, …) on a key, the ones that need you first; opens it in Orca on press. Plus a key that starts an agent on the Linear issue you have open, in a new worktree |
 | [AI Usage](plugins/claude-usage) | AI Usage | Claude, Antigravity, Codex and Grok Build usage limits on configurable keys, read from T3 Code |
 | [Zoom Meeting](plugins/zoom) | Zoom | Counts down to your next Zoom meeting from macOS Calendar and joins it on press |
 | [Slack Badge](plugins/slack) | Slack | Shows Slack's unread badge and opens Slack |
@@ -22,7 +23,7 @@ Each plugin's README covers what its key shows, what it needs, and how it works.
 
 - macOS and the fifine Control Deck app
 - [Node.js](https://nodejs.org) 20 or later, to run the installer (Control Deck runs the plugins with its own Node)
-- Whatever the plugin talks to: Claude Code, T3 Code, Zoom, Slack, Notion, Linear, Spotify, Chrome or the `lox` CLI. Zoom also needs the Xcode command line tools (`xcode-select --install`).
+- Whatever the plugin talks to: Claude Code, T3 Code, Orca, Zoom, Slack, Notion, Linear, Spotify, Chrome or the `lox` CLI. Zoom also needs the Xcode command line tools (`xcode-select --install`).
 
 ## Install
 
@@ -62,6 +63,7 @@ shared/           copied into every plugin as plugin/lib/
   gestures.mjs    tap, double tap and long press from keyDown/keyUp (Spotify)
   draw.mjs        antialiased canvas and stroke font for keys drawn whole (Pomodoro, System Monitor, Linear Cycle)
   text.mjs        word-wrap for key titles
+  selection.mjs   the text selected in the frontmost app, via selection.js (Linear, Start Ticket)
   paths.mjs       log, cache and state folders
 scripts/
   install.mjs     build, install, uninstall

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- Settings panel for a Start Ticket key, shown by Control Deck when the key is selected:
+     which Orca repo each Linear team's tickets go in, the agent, and the prompt it starts with.
+     Defaults live in ../plugin/tickets.mjs (DEFAULT_SETTINGS); an empty field uses them. -->
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body { margin: 0; padding: 8px 12px; background: transparent; color: #d8d8d8; font: 12px -apple-system, BlinkMacSystemFont, sans-serif; }
+    .row { display: flex; align-items: flex-start; margin: 6px 0; }
+    .label { width: 90px; flex: none; color: #969696; padding-top: 4px; }
+    input, select, textarea { flex: 1; min-width: 0; background: #3d3d3d; color: #d8d8d8; border: 0; border-radius: 3px; padding: 4px 6px; font: inherit; }
+    textarea { resize: vertical; }
+    .note { margin: 2px 0 8px 90px; color: #969696; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <div class="label">Team → repo</div>
+    <textarea id="repos" rows="3" placeholder="CHAN=buffer-mono"></textarea>
+  </div>
+  <div class="note">One <code>TEAM=repo</code> per line, with the repo as Orca names it.</div>
+  <div class="row">
+    <div class="label">Other teams</div>
+    <input id="defaultRepo" list="repoList" placeholder="(don't start)" />
+    <datalist id="repoList"></datalist>
+  </div>
+  <div class="row">
+    <div class="label">Agent</div>
+    <select id="agent"><option value="claude">Claude</option></select>
+  </div>
+  <div class="row">
+    <div class="label">Prompt</div>
+    <textarea id="prompt" rows="4"></textarea>
+  </div>
+  <div id="promptNote" class="note">{id}, {title} and {url} are filled in from the ticket.</div>
+
+  <script>
+    const DEFAULTS = {
+      repos: 'CHAN=buffer-mono',
+      defaultRepo: '',
+      agent: 'claude',
+      prompt: 'Work on Linear issue {id}: {title}. Read it with `orca linear issue {id} --comments` first.',
+    };
+    const FIELDS = Object.keys(DEFAULTS);
+
+    let ws;
+    let uuid;
+    let action;
+    let settings = {};
+    const $ = (id) => document.getElementById(id);
+    const send = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
+    const toPlugin = (payload) => send({ event: 'sendToPlugin', action, context: uuid, payload });
+
+    function fill() {
+      for (const f of FIELDS) {
+        const v = typeof settings[f] === 'string' ? settings[f] : DEFAULTS[f];
+        if (f === 'agent' && ![...$('agent').options].some((o) => o.value === v)) $('agent').append(new Option(v, v));
+        $(f).value = v;
+      }
+    }
+
+    function save() {
+      for (const f of FIELDS) settings[f] = $(f).value;
+      send({ event: 'setSettings', context: uuid, payload: settings });
+      // also tell the plugin directly, in case the host doesn't echo didReceiveSettings
+      toPlugin({ settings });
+    }
+    for (const f of FIELDS) $(f).addEventListener('change', save);
+
+    function setOptions({ repos = [], agents = [] }) {
+      $('repoList').innerHTML = '';
+      for (const r of repos) $('repoList').append(new Option(r));
+      if (agents.length) {
+        $('agent').innerHTML = '';
+        for (const a of agents) $('agent').append(new Option(a.name, a.id));
+      }
+      if (repos.length) $('promptNote').textContent = `{id}, {title} and {url} are filled in from the ticket. Orca repos: ${repos.join(', ')}.`;
+      fill();
+    }
+
+    // Called by Control Deck (Stream Deck–compatible property inspector API).
+    function connectElgatoStreamDeckSocket(port, inUUID, registerEvent, _info, actionInfo) {
+      uuid = inUUID;
+      const info = JSON.parse(actionInfo || '{}');
+      action = info.action;
+      settings = info.payload?.settings || {};
+      fill();
+      ws = new WebSocket(`ws://127.0.0.1:${port}`);
+      ws.onopen = () => {
+        send({ event: registerEvent, uuid });
+        toPlugin({ request: 'options' });
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.event === 'didReceiveSettings') {
+          settings = msg.payload?.settings || {};
+          fill();
+        } else if (msg.event === 'sendToPropertyInspector') {
+          setOptions(msg.payload || {});
+        }
+      };
+    }
+    window.connectElgatoStreamDeckSocket = connectElgatoStreamDeckSocket;
+    window.connectSocket = connectElgatoStreamDeckSocket;
+  </script>
+</body>
+</html>
